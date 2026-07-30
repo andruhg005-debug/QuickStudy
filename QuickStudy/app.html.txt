@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickStudy — Швидкісне читання</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    body { background-color: #000; color: #fff; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; overflow-x: hidden; }
+    
+    /* Header & Logo */
+    header { position: relative; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 0; }
+    .lang-container { position: absolute; top: 0; left: 0; }
+    .lang-btn { display: flex; align-items: center; gap: 8px; border-radius: 9999px; border: 1px solid #27272a; background: #09090b; padding: 6px 12px; font-size: 12px; color: #d4d4d8; cursor: pointer; }
+    .lang-dropdown { position: absolute; top: 100%; left: 0; margin-top: 8px; width: 144px; border-radius: 12px; border: 1px solid #27272a; background: #09090b; padding: 4px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); z-index: 50; }
+    .lang-dropdown.hidden { display: none; }
+    .lang-dropdown button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; font-size: 12px; text-align: left; color: #d4d4d8; background: none; border: none; cursor: pointer; }
+    .lang-dropdown button:hover { background: #18181b; }
+    
+    .logo-box { width: 192px; height: 128px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin: 4px 0; }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; }
+
+    /* Main Content */
+    main { width: 100%; max-width: 672px; margin: auto; display: flex; flex-direction: column; align-items: center; gap: 20px; position: relative; z-index: 10; }
+    
+    #display-box { position: relative; width: 100%; aspect-ratio: 16/8; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: all 0.3s ease; }
+    #txt-readhall { position: absolute; top: 16px; font-size: 11px; font-weight: 500; letter-spacing: 0.35em; text-transform: uppercase; }
+    #word-display { font-size: 32px; font-weight: 700; letter-spacing: -0.025em; padding: 0 24px; text-align: center; }
+    
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade { animation: fadeIn 0.08s ease-out; }
+
+    .progress-container { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: rgba(255,255,255,0.1); }
+    #progress-bar { height: 100%; width: 0%; transition: width 0.15s ease; }
+
+    /* Controls */
+    .controls-group { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .btn-action { width: 100%; display: flex; items-center: center; justify-content: center; gap: 8px; border-radius: 16px; border: 1px solid #27272a; background: #000; padding: 14px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: #d4d4d8; cursor: pointer; transition: 0.2s; }
+    .btn-action:hover { background: #18181b; }
+    
+    #btn-play { background: #fff; color: #000; font-weight: 700; border: none; }
+    #btn-play:hover { background: #e4e4e7; }
+
+    .speed-panel { width: 100%; display: flex; align-items: center; justify-content: space-between; border-radius: 16px; border: 1px solid #27272a; background: #000; padding: 12px 24px; font-size: 13px; text-transform: uppercase; color: #d4d4d8; }
+    .circle-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #3f3f46; background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .circle-btn:hover { background: #27272a; }
+
+    /* Input Panel */
+    #input-panel { width: 100%; border-radius: 16px; border: 1px solid #27272a; background: #09090b; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    #input-panel.hidden { display: none; }
+    textarea { width: 100%; min-height: 110px; background: #000; color: #e4e4e7; font-size: 14px; outline: none; border-radius: 12px; padding: 12px; border: 1px solid #27272a; resize: vertical; }
+    textarea:focus { border-color: #52525b; }
+    
+    .panel-footer { display: flex; align-items: center; justify-content: space-between; }
+    .file-label { cursor: pointer; font-size: 12px; text-transform: uppercase; color: #a1a1aa; display: flex; align-items: center; gap: 8px; }
+    .file-label:hover { color: #fff; }
+    .btn-start-read { font-size: 12px; text-transform: uppercase; font-weight: 600; color: #000; background: #fff; border-radius: 12px; padding: 8px 16px; border: none; cursor: pointer; }
+
+    /* Themes */
+    .themes-bar { display: flex; align-items: center; gap: 12px; padding-top: 8px; }
+    .theme-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: #71717a; font-weight: 500; }
+    .theme-buttons { display: flex; items-center: center; gap: 8px; }
+    .theme-btn { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; cursor: pointer; transition: transform 0.15s; }
+    .theme-btn:hover { transform: scale(1.1); }
+
+    footer { position: relative; z-index: 10; text-align: center; padding: 8px 0; font-size: 11px; color: #52525b; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="lang-container">
+      <button onclick="toggleLangMenu()" class="lang-btn">
+        <span>🌐</span>
+        <span id="current-flag">🇺🇦</span>
+      </button>
+
+      <div id="lang-dropdown" class="lang-dropdown hidden">
+        <button onclick="setLanguage('uk')">🇺🇦 Українська</button>
+        <button onclick="setLanguage('en')">🇬🇧 English</button>
+        <button onclick="setLanguage('ru')">🇷🇺 Русский</button>
+        <button onclick="setLanguage('es')">🇪🇸 Español</button>
+        <button onclick="setLanguage('pl')">🇵🇱 Polski</button>
+        <button onclick="setLanguage('de')">🇩🇪 Deutsch</button>
+      </div>
+    </div>
+
+    <div class="logo-box">
+      <img id="main-logo" src="https://i.ibb.co/4Zmy7zCY/quickstudy-logo.png" alt="QuickStudy Logo">
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <div id="display-box">
+      <span id="txt-readhall">ЧИТАЛЬНИЙ ЗАЛ</span>
+
+      <div id="word-display" class="animate-fade">
+        <span id="txt-placeholder" style="font-size: 14px; font-weight: 400; opacity: 0.6;">Вставте текст нижче та натисніть «Старт»</span>
+      </div>
+
+      <div class="progress-container">
+        <div id="progress-bar"></div>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <button onclick="toggleInput()" class="btn-action">
+        <span>📄</span> <span id="txt-btn-input">ВСТАВИТИ ТЕКСТ / ЗАВАНТАЖИТИ ФАЙЛ</span>
+      </button>
+
+      <button id="btn-play" onclick="togglePlay()" class="btn-action">
+        <span>▷</span> <span id="txt-btn-start">СТАРТ</span>
+      </button>
+
+      <div class="speed-panel">
+        <button onclick="resetReader()" style="background:none; border:none; color:#71717a; font-size:16px; cursor:pointer;" title="Спочатку">↺</button>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button onclick="changeSpeed(-50)" class="circle-btn">-</button>
+          <span id="txt-speed" style="min-width:140px; text-align:center; font-weight:500;">ШВИДКІСТЬ: 200 СЛІВ/ХВ</span>
+          <button onclick="changeSpeed(50)" class="circle-btn">+</button>
+        </div>
+        <span style="width:16px;"></span>
+      </div>
+    </div>
+
+    <div id="input-panel" class="hidden">
+      <textarea id="text-input" placeholder="Вставте сюди свій текст..."></textarea>
+      <div class="panel-footer">
+        <label class="file-label">
+          <span>📁</span> <span id="txt-load-file">Завантажити .txt</span>
+          <input type="file" accept=".txt" onchange="loadFile(event)" style="display:none;">
+        </label>
+        <button onclick="applyTextAndStart()" class="btn-start-read">
+          <span id="txt-start-reading">Почати читання</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="themes-bar">
+      <span class="theme-title">🎨 <span id="txt-theme-label">ТЕМА:</span></span>
+      <div class="theme-buttons">
+        <button onclick="setTheme('dark')" class="theme-btn" style="background:#000; border:1px solid #52525b; color:#fff;">A</button>
+        <button onclick="setTheme('light')" class="theme-btn" style="background:#fff; border:1px solid #d4d4d8; color:#000;">A</button>
+        <button onclick="setTheme('sepia')" class="theme-btn" style="background:#f4ecd8; border:1px solid #8a6d3b; color:#5b4636;">A</button>
+        <button onclick="setTheme('mint')" class="theme-btn" style="background:#06130f; border:1px solid #22c55e; color:#4ade80;">A</button>
+        <button onclick="setTheme('violet')" class="theme-btn" style="background:#0d0a1a; border:1px solid #a855f7; color:#c084fc;">A</button>
+      </div>
+    </div>
+
+    <p id="word-count" style="font-size:12px; color:#52525b; font-weight:500;"></p>
+  </main>
+
+  <footer>
+    <p id="txt-footer">Створено для підвищення ефективності навчання</p>
+  </footer>
+
+  <script>
+    const TRANSLATIONS = {
+      uk: { flag: "🇺🇦", readhall: "ЧИТАЛЬНИЙ ЗАЛ", placeholder: "Вставте текст нижче та натисніть «Старт»", btnInput: "ВСТАВИТИ ТЕКСТ / ЗАВАНТАЖИТИ ФАЙЛ", btnStart: "СТАРТ", btnPause: "ПАУЗА", btnRestart: "СПОЧАТКУ", speed: "ШВИДКІСТЬ: {wpm} СЛІВ/ХВ", theme: "ТЕМА:", loadFile: "Завантажити .txt", startReading: "Почати читання", inputPlaceholder: "Вставте сюди свій текст...", done: "Готово ✓", wordOf: "Слово {n} з {total}", footer: "Створено для підвищення ефективності навчання" },
+      en: { flag: "🇬🇧", readhall: "READING ROOM", placeholder: "Paste your text below and press «Start»", btnInput: "PASTE TEXT / UPLOAD FILE", btnStart: "START", btnPause: "PAUSE", btnRestart: "RESTART", speed: "SPEED: {wpm} WPM", theme: "THEME:", loadFile: "Upload .txt", startReading: "Start reading", inputPlaceholder: "Paste your text here...", done: "Done ✓", wordOf: "Word {n} of {total}", footer: "Created to boost learning efficiency" },
+      ru: { flag: "🇷🇺", readhall: "ЧИТАЛЬНЫЙ ЗАЛ", placeholder: "Вставьте текст ниже и нажмите «Старт»", btnInput: "ВСТАВИТЬ ТЕКСТ / ЗАГРУЗИТЬ ФАЙЛ", btnStart: "СТАРТ", btnPause: "ПАУЗА", btnRestart: "СНАЧАЛА", speed: "СКОРОСТЬ: {wpm} СЛОВ/МИН", theme: "ТЕМА:", loadFile: "Загрузить .txt", startReading: "Начать чтение", inputPlaceholder: "Вставьте сюда свой текст...", done: "Готово ✓", wordOf: "Слово {n} из {total}", footer: "Создано для повышения эффективности обучения" },
+      es: { flag: "🇪🇸", readhall: "SALA DE LECTURA", placeholder: "Pega tu texto abajo y pulsa «Inicio»", btnInput: "PEGAR TEXTO / SUBIR ARCHIVO", btnStart: "INICIO", btnPause: "PAUSA", btnRestart: "REINICIAR", speed: "VELOCIDAD: {wpm} PPM", theme: "TEMA:", loadFile: "Subir .txt", startReading: "Empezar a leer", inputPlaceholder: "Pega tu texto aquí...", done: "Hecho ✓", wordOf: "Palabra {n} de {total}", footer: "Creado para mejorar la eficiencia del aprendizaje" },
+      pl: { flag: "🇵🇱", readhall: "SALA CZYTANIA", placeholder: "Wklej tekst poniżej i naciśnij «Start»", btnInput: "WKLEJ TEKST / WGRAJ PLIK", btnStart: "START", btnPause: "PAUZA", btnRestart: "OD NOWA", speed: "PRĘDKOŚĆ: {wpm} SŁÓW/MIN", theme: "MOTYW:", loadFile: "Wgraj .txt", startReading: "Rozpocznij czytanie", inputPlaceholder: "Wklej tutaj swój tekst...", done: "Gotowe ✓", wordOf: "Słowo {n} z {total}", footer: "Stworzone, by zwiększyć efektywność nauki" },
+      de: { flag: "🇩🇪", readhall: "LESESAAL", placeholder: "Füge unten deinen Text ein und drücke «Start»", btnInput: "TEXT EINFÜGEN / DATEI HOCHLADEN", btnStart: "START", btnPause: "PAUSE", btnRestart: "NEU STARTEN", speed: "GESCHWINDIGKEIT: {wpm} WPM", theme: "DESIGN:", loadFile: ".txt hochladen", startReading: "Lesen starten", inputPlaceholder: "Füge hier deinen Text ein...", done: "Fertig ✓", wordOf: "Wort {n} von {total}", footer: "Erstellt zur Steigerung der Lerneffizienz" }
+    };
+
+    const THEMES = {
+      dark: { boxBg: "#050505", boxBorder: "1px solid #27272a", textColor: "#ffffff", titleColor: "#71717a", progressColor: "#ffffff" },
+      light: { boxBg: "#f3eedd", boxBorder: "1px solid #e5e7eb", textColor: "#27272a", titleColor: "#71717a", progressColor: "#18181b" },
+      sepia: { boxBg: "#f4ecd8", boxBorder: "1px solid #8a6d3b", textColor: "#5b4636", titleColor: "#8a6d3b", progressColor: "#8a6d3b" },
+      mint: { boxBg: "#06130f", boxBorder: "1px solid #22c55e", textColor: "#4ade80", titleColor: "#22c55e", progressColor: "#22c55e" },
+      violet: { boxBg: "#0b0717", boxBorder: "1px solid #a855f7", textColor: "#c084fc", titleColor: "#a855f7", progressColor: "#a855f7" }
+    };
+
+    let currentLang = 'uk', words = [], currentIndex = 0, isPlaying = false, wpm = 200, timer = null;
+
+    const displayBox = document.getElementById('display-box'), wordDisplay = document.getElementById('word-display'), progressBar = document.getElementById('progress-bar'), btnPlay = document.getElementById('btn-play'), inputPanel = document.getElementById('input-panel'), textInput = document.getElementById('text-input'), wordCount = document.getElementById('word-count');
+
+    function toggleLangMenu() { document.getElementById('lang-dropdown').classList.toggle('hidden'); }
+    function setLanguage(lang) { currentLang = lang; document.getElementById('lang-dropdown').classList.add('hidden'); document.getElementById('current-flag').innerText = TRANSLATIONS[lang].flag; updateTexts(); }
+
+    function updateTexts() {
+      const t = TRANSLATIONS[currentLang];
+      document.getElementById('txt-readhall').innerText = t.readhall;
+      document.getElementById('txt-btn-input').innerText = t.btnInput;
+      document.getElementById('txt-speed').innerText = t.speed.replace('{wpm}', wpm);
+      document.getElementById('txt-theme-label').innerText = t.theme;
+      document.getElementById('txt-load-file').innerText = t.loadFile;
+      document.getElementById('txt-start-reading').innerText = t.startReading;
+      document.getElementById('txt-footer').innerText = t.footer;
+      textInput.placeholder = t.inputPlaceholder;
+
+      const btnTextSpan = btnPlay.querySelector('span:last-child');
+      if (isPlaying) btnTextSpan.innerText = t.btnPause;
+      else if (words.length && currentIndex >= words.length) btnTextSpan.innerText = t.btnRestart;
+      else btnTextSpan.innerText = t.btnStart;
+
+      if (!words.length) wordDisplay.innerHTML = `<span id="txt-placeholder" style="font-size: 14px; font-weight: 400; opacity: 0.6;">${t.placeholder}</span>`;
+    }
+
+    function setTheme(themeKey) {
+      const th = THEMES[themeKey];
+      displayBox.style.backgroundColor = th.boxBg;
+      displayBox.style.border = th.boxBorder;
+      displayBox.style.color = th.textColor;
+      document.getElementById('txt-readhall').style.color = th.titleColor;
+      progressBar.style.backgroundColor = th.progressColor;
+    }
+
+    function toggleInput() { inputPanel.classList.toggle('hidden'); }
+    function changeSpeed(delta) { wpm = Math.max(100, Math.min(800, wpm + delta)); updateTexts(); if (isPlaying) { pause(); play(); } }
+
+    function applyTextAndStart() {
+      const text = textInput.value.trim();
+      if (!text) return;
+      words = text.split(/\s+/).filter(Boolean);
+      currentIndex = 0;
+      inputPanel.classList.add('hidden');
+      play();
+    }
+
+    function play() {
+      if (!words.length) { toggleInput(); return; }
+      isPlaying = true; updateTexts();
+      const delay = 60000 / wpm;
+      timer = setInterval(() => {
+        if (currentIndex < words.length) {
+          wordDisplay.innerText = words[currentIndex];
+          wordDisplay.className = "animate-fade";
+          progressBar.style.width = ((currentIndex + 1) / words.length * 100) + '%';
+          wordCount.innerText = TRANSLATIONS[currentLang].wordOf.replace('{n}', currentIndex + 1).replace('{total}', words.length);
+          currentIndex++;
+        } else {
+          pause();
+          wordDisplay.innerText = TRANSLATIONS[currentLang].done;
+          currentIndex = words.length;
+          updateTexts();
+        }
+      }, delay);
+    }
+
+    function pause() { isPlaying = false; clearInterval(timer); updateTexts(); }
+
+    function togglePlay() {
+      if (isPlaying) pause();
+      else { if (words.length && currentIndex >= words.length) currentIndex = 0; play(); }
+    }
+
+    function resetReader() {
+      pause(); currentIndex = 0; progressBar.style.width = '0%'; wordCount.innerText = '';
+      if (words.length) {
+        wordDisplay.innerText = words[0];
+        wordCount.innerText = TRANSLATIONS[currentLang].wordOf.replace('{n}', 1).replace('{total}', words.length);
+      }
+    }
+
+    function loadFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) { textInput.value = ev.target.result; };
+      reader.readAsText(file);
+    }
+
+    window.onclick = function(event) {
+      if (!event.target.closest('#lang-dropdown') && !event.target.closest('button[onclick="toggleLangMenu()"]')) {
+        document.getElementById('lang-dropdown').classList.add('hidden');
+      }
+    };
+
+    setTheme('mint');
+    updateTexts();
+  </script>
+</body>
+</html>
